@@ -537,185 +537,115 @@
             left: 4px;
         }
         .coord.file {
-            bottom: 2px;
-            right: 4px;
+            bottom: 2px;function handleSquareClick(r, c) {
+    if (state.gameOver || state.turn !== 'w') return;
+
+    const cheatsActive = state.cheats.unlocked && state.cheats.enabled;
+
+    if (cheatsActive && state.assistDeploy) {
+        clearTimeout(aiTimer);
+        state.assist = { r: r, c: c };
+        state.assistDeploy = false;
+        state.assistSelected = false;
+        state.selected = null;
+        state.legalForSelected = [];
+        state.mateResult = null;
+        showToast('Assist deployed at ' + FILES[c] + (8 - r));
+        render();
+        return;
+    }
+
+    if (cheatsActive && state.cheats.deleteMode) {
+        const p = state.board[r][c];
+        if (p && p.color === 'b' && p.type !== 'k') {
+            state.board[r][c] = null;
+            state.captured.w.push(p.type);
+            state.mateResult = null;
+            playSfx('delete');
+            render();
+            triggerSplatter(r, c, false);
+            showToast('Deleted Black ' + p.type.toUpperCase() + ' (Delete Mode still ON; Esc to exit)');
+        } else if (p && p.type === 'k') {
+            showToast('Cannot delete King — use Assist Piece for mate.');
+        }
+        return;
+    }
+
+    if (cheatsActive && state.assistSelected && state.assist) {
+        clearTimeout(aiTimer);
+        const fromSq = { r: state.assist.r, c: state.assist.c };
+        const target = state.board[r][c];
+        const isKing = Boolean(target && target.color === 'b' && target.type === 'k');
+
+        state.assist = { r: r, c: c };
+        state.assistSelected = false;
+        state.selected = null;
+        state.legalForSelected = [];
+        state.lastMove = { from: fromSq, to: { r: r, c: c } };
+        state.mateResult = null;
+
+        if (target && target.color === 'b') {
+            state.board[r][c] = null;
+            state.captured.w.push(target.type);
         }
 
-        .sq svg.piece-svg {
-            width: 84%;
-            height: 84%;
-            aspect-ratio: 1 / 1;
-            display: block;
-            pointer-events: none;
-            z-index: 2;
-        }
-        .assist-piece {
-            position: relative;
-            width: 86%;
-            height: 86%;
-            aspect-ratio: 1 / 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            z-index: 3;
-            filter: drop-shadow(0 0 7px rgba(34, 211, 238, 0.95));
-        }
-        .assist-tag {
-            position: absolute;
-            bottom: 1px;
-            font-size: 8px;
-            font-weight: 800;
-            padding: 1px 4px;
-            border-radius: 999px;
-            background: #22D3EE;
-            color: #0F172A;
-            line-height: 1.1;
+        if (isKing) {
+            state.history.push({ color: 'w', notation: '★xK' + FILES[c] + (8 - r) + '#' });
+            state.gameOver = true;
+            if (!state.records[state.rivalId]) state.records[state.rivalId] = { w: 0, d: 0, l: 0 };
+            state.records[state.rivalId].w += 1;
+            savePersisted();
+            playSfx('mate');
+            render();
+            triggerSplatter(r, c, true);
+            showToast('Assist Piece checkmate! Instant victory.');
+            return;
         }
 
-        .dot {
-            position: absolute;
-            width: 28%;
-            height: 28%;
-            border-radius: 999px;
-            background-color: rgba(15, 23, 42, 0.34);
-            pointer-events: none;
-            z-index: 3;
-        }
-        .capture-ring {
-            position: absolute;
-            width: 82%;
-            height: 82%;
-            border-radius: 999px;
-            border: 4px solid rgba(220, 38, 38, 0.85);
-            pointer-events: none;
-            z-index: 3;
-        }
+        playSfx(target && target.color === 'b' ? 'capture' : 'move');
+        state.history.push({
+            color: 'w',
+            notation: '★' + (target && target.color === 'b' ? 'x' : '') + FILES[c] + (8 - r)
+        });
+        state.turn = 'b';
+        render();
+        if (target && target.color === 'b') triggerSplatter(r, c, false);
+        scheduleAI();
+        return;
+    }
 
-        /* Overlay Layers */
-        #arrowSvg {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 4;
-        }
-        #splatterLayer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 5;
-            overflow: hidden;
-        }
+    if (cheatsActive && state.assist && state.assist.r === r && state.assist.c === c) {
+        state.assistSelected = true;
+        state.selected = null;
+        state.legalForSelected = [];
+        render();
+        return;
+    }
 
-        /* Splatter FX */
-        .splatter-fx {
-            position: absolute;
-            width: 12.5%;
-            height: 12.5%;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-        }
-        .splatter-ring {
-            position: absolute;
-            inset: 8%;
-            border-radius: 999px;
-            border: 3px solid rgba(220, 38, 38, 0.92);
-            animation: ringOut 0.42s ease-out forwards;
-        }
-        .splatter-stain {
-            position: absolute;
-            inset: 2%;
-            opacity: 0.6;
-            animation: stainFade 2.4s ease-out forwards;
-        }
-        .splatter-streak {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: var(--len, 22px);
-            height: 3.5px;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #EF4444, #991B1B, transparent);
-            transform-origin: 0% 50%;
-            animation: streakOut 0.42s ease-out forwards;
-        }
-        .splatter-drop {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: 6px;
-            height: 6px;
-            border-radius: 999px;
-            background: #DC2626;
-            animation: dropFly 0.56s ease-out forwards;
-        }
-        .sq-shake {
-            animation: shakeLight 0.32s ease-in-out;
-        }
-        .sq-shake-heavy {
-            animation: shakeHeavy 0.56s ease-in-out;
-        }
-        @keyframes ringOut {
-            0% { transform: scale(0.3); opacity: 1; }
-            100% { transform: scale(2.1); opacity: 0; }
-        }
-        @keyframes stainFade {
-            0% { transform: scale(0.6) rotate(var(--rot, 0deg)); opacity: 0.65; }
-            100% { transform: scale(1.06) rotate(var(--rot, 0deg)); opacity: 0; }
-        }
-        @keyframes streakOut {
-            0% { transform: translate(-50%, -50%) rotate(var(--ang, 0deg)) scaleX(0.3); opacity: 1; }
-            100% { transform: translate(-50%, -50%) rotate(var(--ang, 0deg)) scaleX(1.3); opacity: 0; }
-        }
-        @keyframes dropFly {
-            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
-            100% { transform: translate(calc(-50% + var(--dx, 24px)), calc(-50% + var(--dy, 24px))) scale(0.25); opacity: 0; }
-        }
-        @keyframes shakeLight {
-            0%, 100% { transform: translate(0, 0); }
-            25% { transform: translate(-4px, 2px); }
-            75% { transform: translate(4px, -2px); }
-        }
-        @keyframes shakeHeavy {
-            0%, 100% { transform: translate(0, 0); }
-            20% { transform: translate(-10px, 6px); }
-            50% { transform: translate(10px, -6px); }
-            80% { transform: translate(-6px, 4px); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .splatter-ring, .splatter-stain, .splatter-streak, .splatter-drop, .sq-shake, .sq-shake-heavy {
-                animation: none !important;
+    if (state.selected) {
+        const hit = state.legalForSelected.find(function (m) { return m.to.r === r && m.to.c === c; });
+        if (hit) {
+            if (hit.promo) {
+                state.pendingPromo = hit;
+                dom.promoModal.classList.remove('hidden');
+                return;
             }
+            commitMove(hit);
+            return;
         }
+    }
 
-        /* Side Panel */
-        .side-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        .card {
-            background-color: #262421;
-            border: 1px solid #3A3732;
-            border-radius: 10px;
-            padding: 12px;
-        }
-        .toast {
-            margin-top: 8px;
-            font-size: 12px;
-            color: #FCD34D;
-            background-color: rgba(245, 158, 11, 0.14);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: 7px;
-            padding: 6px 9px;
-        }
-        .history {
-            height: 210px;
-            overflow-y: auto;
+    const piece = state.board[r][c];
+    if (piece && piece.color === 'w') {
+        state.selected = { r: r, c: c };
+        state.legalForSelected = legalMoves(state.board, 'w', state.castling, state.enPassant)
+            .filter(function (m) { return m.from.r === r && m.from.c === c; });
+    } else {
+        state.selected = null;
+        state.legalForSelected = [];
+    }
+    render();
+}
             background-color: #1B1A17;
             border: 1px solid #3A3732;
             border-radius: 7px;
