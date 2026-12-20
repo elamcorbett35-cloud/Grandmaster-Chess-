@@ -2451,59 +2451,7 @@
             } else {
                 init();
             }
-        })();PeerJS Chess Multiplayer Script
-​Paste over Firebase code
-​window.ChessMP = (function() {
-​let peer = null;
-​let conn = null;
-​let myId = null;
-​let otherId = null;
-​let isHost = false;
-​let hooks = {};
-​function init(config, h) {
-​hooks = h || {};
-​myId = config.peerId || ('chess_' + Math.random().toString(36).substr(2, 9));
-​peer = new Peer(myId, {
-​host: '0.peerjs.com',
-​port: 443,
-​secure: true
-​});
-​peer.on('open', (id) => {
-​myId = id;
-​if (hooks.onOpen) hooks.onOpen(id);
-​});
-​peer.on('connection', (c) => {
-​conn = c;
-​isHost = true;
-​setupConnection();
-​if (hooks.onConnect) hooks.onConnect(otherId);
-​});
-​}
-​function connectToPeer(remoteId) {
-​otherId = remoteId;
-​isHost = false;
-​conn = peer.connect(remoteId);
-​setupConnection();
-​}
-​function setupConnection() {
-​conn.on('open', () => {
-​if (hooks.onConnect) hooks.onConnect(otherId);
-​});
-​conn.on('data', (data) => {
-​if (hooks.onData) hooks.onData(data);
-​});
-​conn.on('close', () => {
-​if (hooks.onClose) hooks.onClose();
-​});
-​}
-​function sendMove(moveData) {
-​if (conn && conn.open) {
-​conn.send(moveData);
-​}
-​}
-​return { init, connectToPeer, sendMove };
-​})();
-​<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+        })();
     </script>
 </body>
 </html>
