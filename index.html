@@ -407,217 +407,73 @@
             gap: 8px;
         }
         .player-left {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-width: 0;
+         bottom: 2px;
+            right: 4px;
         }
-        .avatar-circle {
-            width: 28px;
-            height: 28px;
-            border-radius: 999px;
-            overflow: hidden;
-            border: 1.5px solid #78716C;
-            background-color: #1B1A17;
-            flex-shrink: 0;
-            display: flex;
+        /* ...keep your remaining CSS above this line... */
+
+        .gm-win-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
             align-items: center;
             justify-content: center;
-        }
-        .avatar-circle img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .player-title {
-            font-size: 13px;
-            font-weight: 700;
-            white-space: nowrap;
+            background: rgba(6, 10, 18, 0.82);
+            backdrop-filter: blur(7px);
             overflow: hidden;
-            text-overflow: ellipsis;
         }
-        .player-adv {
-            font-size: 12px;
-            font-weight: 800;
-            color: #BACA44;
-        }
-        .captured-list {
+        .gm-win-overlay.is-active {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: 2px;
-            min-height: 20px;
+            animation: gmFadeIn 200ms ease-out forwards;
         }
-
-        /* STRICT IFRAME-SAFE 8x8 BOARD GEOMETRY */
-        .board-shell {
-            width: min(68vh, 560px, 92vw);
-            height: min(68vh, 560px, 92vw);
-            min-width: 280px;
-            min-height: 280px;
-            aspect-ratio: 1 / 1;
-            flex-shrink: 0;
-            position: relative;
-            z-index: 2;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-            border: 2px solid #3A3732;
-            background-color: var(--sq-dark);
-        }
-        #board {
+        .gm-win-banner {
             width: 100%;
-            height: 100%;
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            grid-template-rows: repeat(8, 1fr);
-            position: relative;
+            padding: 38px 24px;
+            text-align: center;
+            color: #F9FAFB;
+            background: linear-gradient(90deg, rgba(17,24,39,0.12) 0%, rgba(17,24,39,0.97) 18%, rgba(17,24,39,0.97) 82%, rgba(17,24,39,0.12) 100%);
+            border-top: 3px solid #FACC15;
+            border-bottom: 3px solid #FACC15;
         }
-        .sq {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            aspect-ratio: 1 / 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            user-select: none;
-            -webkit-user-select: none;
-            border: 0;
-            padding: 0;
-            cursor: pointer;
-            overflow: hidden;
-        }
-        .sq.light {
-            background-color: var(--sq-light);
-            color: var(--sq-dark);
-        }
-        .sq.dark {
-            background-color: var(--sq-dark);
-            color: var(--sq-light);
-        }
-        .sq.last.light {
-            background-color: var(--sq-last-light);
-        }
-        .sq.last.dark {
-            background-color: var(--sq-last-dark);
-        }
-        .sq.selected {
-            box-shadow: inset 0 0 0 3px var(--sq-highlight);
-            background-color: rgba(245, 158, 11, 0.35) !important;
-        }
-        .sq.in-check {
-            background: radial-gradient(circle, #EF4444 0%, #991B1B 85%) !important;
-        }
-        .sq.delete-target {
-            box-shadow: inset 0 0 0 3px #F43F5E !important;
-        }
-        .sq.assist-target {
-            box-shadow: inset 0 0 0 3px #22D3EE !important;
-        }
-        .sq.mate-from {
-            box-shadow: inset 0 0 0 3px #10B981 !important;
-        }
-        .sq.mate-to {
-            box-shadow: inset 0 0 0 3px #FACC15 !important;
-        }
-
-        .coord {
-            position: absolute;
-            font-size: 10px;
-            font-weight: 700;
+        .gm-win-title {
+            font-size: clamp(2.8rem, 8.5vw, 5.6rem);
+            font-weight: 900;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            margin: 0 0 10px;
             line-height: 1;
-            pointer-events: none;
-            z-index: 3;
-            opacity: 0.85;
         }
-        .coord.rank {
-            top: 2px;
-            left: 4px;
+        .gm-win-sub {
+            font-size: 1.05rem;
+            opacity: 0.9;
+            margin: 0 0 22px;
         }
-        .coord.file {
-            bottom: 2px;function handleSquareClick(r, c) {
-    if (state.gameOver || state.turn !== 'w') return;
-
-    const cheatsActive = state.cheats.unlocked && state.cheats.enabled;
-
-    if (cheatsActive && state.assistDeploy) {
-        clearTimeout(aiTimer);
-        state.assist = { r: r, c: c };
-        state.assistDeploy = false;
-        state.assistSelected = false;
-        state.selected = null;
-        state.legalForSelected = [];
-        state.mateResult = null;
-        showToast('Assist deployed at ' + FILES[c] + (8 - r));
-        render();
-        return;
-    }
-
-    if (cheatsActive && state.cheats.deleteMode) {
-        const p = state.board[r][c];
-        if (p && p.color === 'b' && p.type !== 'k') {
-            state.board[r][c] = null;
-            state.captured.w.push(p.type);
-            state.mateResult = null;
-            playSfx('delete');
-            render();
-            triggerSplatter(r, c, false);
-            showToast('Deleted Black ' + p.type.toUpperCase() + ' (Delete Mode still ON; Esc to exit)');
-        } else if (p && p.type === 'k') {
-            showToast('Cannot delete King — use Assist Piece for mate.');
+        .gm-win-btn {
+            padding: 11px 24px;
+            border-radius: 10px;
+            border: 0;
+            font-weight: 800;
+            cursor: pointer;
+            background: #22C55E;
+            color: #052E16;
         }
-        return;
-    }
-
-    if (cheatsActive && state.assistSelected && state.assist) {
-        clearTimeout(aiTimer);
-        const fromSq = { r: state.assist.r, c: state.assist.c };
-        const target = state.board[r][c];
-        const isKing = Boolean(target && target.color === 'b' && target.type === 'k');
-
-        state.assist = { r: r, c: c };
-        state.assistSelected = false;
-        state.selected = null;
-        state.legalForSelected = [];
-        state.lastMove = { from: fromSq, to: { r: r, c: c } };
-        state.mateResult = null;
-
-        if (target && target.color === 'b') {
-            state.board[r][c] = null;
-            state.captured.w.push(target.type);
-        }
-
-        if (isKing) {
-            state.history.push({ color: 'w', notation: '★xK' + FILES[c] + (8 - r) + '#' });
-            state.gameOver = true;
-            if (!state.records[state.rivalId]) state.records[state.rivalId] = { w: 0, d: 0, l: 0 };
-            state.records[state.rivalId].w += 1;
-            savePersisted();
-            playSfx('mate');
-            render();
-            triggerSplatter(r, c, true);
-            showToast('Assist Piece checkmate! Instant victory.');
-            return;
-        }
-
-        playSfx(target && target.color === 'b' ? 'capture' : 'move');
-        state.history.push({
-            color: 'w',
-            notation: '★' + (target && target.color === 'b' ? 'x' : '') + FILES[c] + (8 - r)
-        });
-        state.turn = 'b';
-        render();
-        if (target && target.color === 'b') triggerSplatter(r, c, false);
-        scheduleAI();
-        return;
-    }
-
-    if (cheatsActive && state.assist && state.assist.r === r && state.assist.c === c) {
-        state.assistSelected = true;
-        state.selected = null;
-        state.legalForSelected = [];
+        .gm-win-overlay[data-win-type="checkmate"] .gm-win-banner { border-color: #FACC15; animation: gmBannerSlam 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .gm-win-overlay[data-win-type="checkmate"] .gm-win-title { color: #FACC15; text-shadow: 0 0 32px rgba(250, 204, 21, 0.75); }
+        .gm-win-overlay[data-win-type="assist"] .gm-win-banner { border-color: #38BDF8; animation: gmGlitchSweep 560ms steps(3, end) both; }
+        .gm-win-overlay[data-win-type="assist"] .gm-win-title { color: #38BDF8; text-shadow: -5px 0 #F43F5E, 5px 0 #22D3EE; }
+        .gm-win-overlay[data-win-type="resign"] .gm-win-banner { border-color: #A78BFA; animation: gmSlideInRight 460ms ease-out both; }
+        .gm-win-overlay[data-win-type="resign"] .gm-win-title { color: #C4B5FD; }
+        .gm-win-overlay[data-win-type="timeout"] .gm-win-banner { border-color: #FB923C; animation: gmClockDrop 500ms ease-out both; }
+        .gm-win-overlay[data-win-type="timeout"] .gm-win-title { color: #FDBA74; }
+        .gm-win-overlay[data-win-type="draw"] .gm-win-banner { border-color: #94A3B8; animation: gmFadeIn 400ms ease-out both; }
+        .gm-win-overlay[data-win-type="draw"] .gm-win-title { color: #E2E8F0; }
+        @keyframes gmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes gmBannerSlam { 0% { transform: scaleX(0.12) scaleY(1.45); opacity: 0; } 65% { transform: scaleX(1.05) scaleY(0.98); opacity: 1; } 100% { transform: scaleX(1) scaleY(1); opacity: 1; } }
+        @keyframes gmGlitchSweep { 0% { transform: translateX(-100%) skewX(-14deg); opacity: 0; } 50% { transform: translateX(4%) skewX(10deg); opacity: 1; } 100% { transform: translateX(0) skewX(0); opacity: 1; } }
+        @keyframes gmSlideInRight { 0% { transform: translateX(100%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+        @keyframes gmClockDrop { 0% { transform: translateY(-100%); opacity: 0; } 75% { transform: translateY(10px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+    </style>
         render();
         return;
     }
